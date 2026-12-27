@@ -38,6 +38,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"sort"
 	"strconv"
@@ -153,10 +154,7 @@ func (row Row) SelectValues(cols ...string) ([]string, error) {
 func (row Row) Clone() Row {
 	r := make(map[string]string, len(row))
 
-	for k, v := range row {
-		r[k] = v
-	}
-
+	maps.Copy(r, row)
 	return r
 }
 
@@ -571,14 +569,8 @@ func (src DataSource) Join(index *Index, columns ...string) DataSource {
 func mergeRows(left, right Row) Row {
 	r := make(map[string]string, len(left)+len(right))
 
-	for k, v := range left {
-		r[k] = v
-	}
-
-	for k, v := range right {
-		r[k] = v
-	}
-
+	maps.Copy(r, left)
+	maps.Copy(r, right)
 	return r
 }
 
@@ -748,7 +740,9 @@ func createUniqueIndex(src DataSource, columns []string) (index *Index, err erro
 
 	for i := 1; i < len(rows); i++ {
 		if equalRows(columns, rows[i-1], rows[i]) {
-			return nil, errors.New("duplicate value while creating unique index: " + rows[i].SelectExisting(columns...).String())
+			return nil,
+				errors.New("duplicate value while creating unique index: " +
+					rows[i].SelectExisting(columns...).String())
 		}
 	}
 
@@ -1029,10 +1023,7 @@ func (r *Reader) ExpectHeader(spec map[string]int) *Reader {
 
 	r.header = make(map[string]int, len(spec))
 
-	for name, col := range spec {
-		r.header[name] = col
-	}
-
+	maps.Copy(r.header, spec)
 	r.headerFromFirstRow = true
 	return r
 }

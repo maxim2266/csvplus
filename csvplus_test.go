@@ -249,7 +249,8 @@ func TestLongChain(t *testing.T) {
 	var err error
 	var products, orders *Index
 
-	orders, err = Take(FromFile(tempFiles["orders"]).SelectColumns("order_id", "cust_id", "prod_id", "qty", "ts")).
+	orders, err = Take(FromFile(tempFiles["orders"]).
+		SelectColumns("order_id", "cust_id", "prod_id", "qty", "ts")).
 		IndexOn("cust_id")
 
 	if err != nil {
@@ -257,7 +258,8 @@ func TestLongChain(t *testing.T) {
 		return
 	}
 
-	products, err = Take(FromFile(tempFiles["stock"]).SelectColumns("prod_id", "product", "price")).
+	products, err = Take(FromFile(tempFiles["stock"]).
+		SelectColumns("prod_id", "product", "price")).
 		UniqueIndexOn("prod_id")
 
 	if err != nil {
@@ -611,7 +613,13 @@ func TestMultiIndex(t *testing.T) {
 		}
 
 		if len(surnames) != len(peopleSurnames) {
-			t.Errorf(`Name "%s": Invalid number of surnames: %d instead of %d`, name, len(surnames), len(peopleSurnames))
+			t.Errorf(
+				`Name "%s": Invalid number of surnames: %d instead of %d`,
+				name,
+				len(surnames),
+				len(peopleSurnames),
+			)
+
 			return
 		}
 
@@ -700,7 +708,7 @@ func TestResolver(t *testing.T) {
 		return
 	}
 
-	for i := 0; i < 1000; i++ {
+	for range 1000 {
 		// copy source
 		src := make([]Row, len(source))
 
@@ -711,7 +719,7 @@ func TestResolver(t *testing.T) {
 		id, name, surname := dup["id"], dup["name"], dup["surname"]
 		n := rand.Intn(100) + 1
 
-		for j := 0; j < n; j++ {
+		for range n {
 			k := rand.Intn(len(src))
 			src = append(src, dup)
 			src[k], src[len(src)-1] = src[len(src)-1], src[k]
@@ -734,7 +742,8 @@ func TestResolver(t *testing.T) {
 			}
 
 			if len(rows) != n+1 {
-				return nil, fmt.Errorf("Unexpected number of duplicates: %d instead of %d", len(rows), n+1)
+				return nil,
+					fmt.Errorf("Unexpected number of duplicates: %d instead of %d", len(rows), n+1)
 			}
 
 			for _, r := range rows {
@@ -765,19 +774,82 @@ func TestResolveDuplicatesRetainsDistinctRows(t *testing.T) {
 		drop    bool
 		groups  int
 	}{
-		{name: "empty"},
-		{name: "single", input: []string{"a"}, want: []string{"a"}},
-		{name: "distinct", input: []string{"c", "a", "b"}, want: []string{"a", "b", "c"}},
-		{name: "one trailing row", input: []string{"a", "a", "b"}, want: []string{"a", "b"}, groups: 1},
-		{name: "several trailing rows", input: []string{"a", "a", "b", "c"}, want: []string{"a", "b", "c"}, groups: 1},
-		{name: "leading distinct row", input: []string{"a", "b", "b", "c"}, want: []string{"a", "b", "c"}, groups: 1},
-		{name: "multiple groups", input: []string{"a", "a", "b", "c", "c", "d"}, want: []string{"a", "b", "c", "d"}, groups: 2},
-		{name: "discard groups", input: []string{"a", "a", "b", "c", "c", "d"}, want: []string{"b", "d"}, drop: true, groups: 2},
-		{name: "final duplicate group", input: []string{"a", "a", "b", "b"}, want: []string{"a", "b"}, groups: 2},
-		{name: "all duplicates", input: []string{"a", "a"}, want: []string{"a"}, groups: 1},
-		{name: "discard all", input: []string{"a", "a"}, drop: true, groups: 1},
-		{name: "composite key", input: []string{"a1", "a1", "a2"}, want: []string{"a1", "a2"}, columns: []string{"group", "key"}, groups: 1},
-		{name: "multiple composite groups", input: []string{"b2", "a1", "b1", "a1", "a2", "b1"}, want: []string{"a1", "a2", "b1", "b2"}, columns: []string{"group", "key"}, groups: 2},
+		{
+			name: "empty",
+		},
+		{
+			name:  "single",
+			input: []string{"a"},
+			want:  []string{"a"},
+		},
+		{
+			name:  "distinct",
+			input: []string{"c", "a", "b"},
+			want:  []string{"a", "b", "c"},
+		},
+		{
+			name:   "one trailing row",
+			input:  []string{"a", "a", "b"},
+			want:   []string{"a", "b"},
+			groups: 1,
+		},
+		{
+			name:   "several trailing rows",
+			input:  []string{"a", "a", "b", "c"},
+			want:   []string{"a", "b", "c"},
+			groups: 1,
+		},
+		{
+			name:   "leading distinct row",
+			input:  []string{"a", "b", "b", "c"},
+			want:   []string{"a", "b", "c"},
+			groups: 1,
+		},
+		{
+			name:   "multiple groups",
+			input:  []string{"a", "a", "b", "c", "c", "d"},
+			want:   []string{"a", "b", "c", "d"},
+			groups: 2,
+		},
+		{
+			name:   "discard groups",
+			input:  []string{"a", "a", "b", "c", "c", "d"},
+			want:   []string{"b", "d"},
+			drop:   true,
+			groups: 2,
+		},
+		{
+			name:   "final duplicate group",
+			input:  []string{"a", "a", "b", "b"},
+			want:   []string{"a", "b"},
+			groups: 2,
+		},
+		{
+			name:   "all duplicates",
+			input:  []string{"a", "a"},
+			want:   []string{"a"},
+			groups: 1,
+		},
+		{
+			name:   "discard all",
+			input:  []string{"a", "a"},
+			drop:   true,
+			groups: 1,
+		},
+		{
+			name:    "composite key",
+			input:   []string{"a1", "a1", "a2"},
+			want:    []string{"a1", "a2"},
+			columns: []string{"group", "key"},
+			groups:  1,
+		},
+		{
+			name:    "multiple composite groups",
+			input:   []string{"b2", "a1", "b1", "a1", "a2", "b1"},
+			want:    []string{"a1", "a2", "b1", "b2"},
+			columns: []string{"group", "key"},
+			groups:  2,
+		},
 	}
 
 	for _, tt := range tests {
@@ -942,7 +1014,11 @@ func TestErrors(t *testing.T) {
 
 	if err = index.ResolveDuplicates(func(rows []Row) (Row, error) {
 		if len(rows) != len(peopleSurnames) {
-			return nil, fmt.Errorf("Unexpected number of duplicate rows: %d instead of %d", len(rows), len(peopleSurnames))
+			return nil, fmt.Errorf(
+				"Unexpected number of duplicate rows: %d instead of %d",
+				len(rows),
+				len(peopleSurnames),
+			)
 		}
 
 		return rows[0], nil
@@ -983,7 +1059,11 @@ func TestErrors(t *testing.T) {
 
 	err = people(neverCalled)
 
-	if err == nil || !strings.HasSuffix(err.Error(), `row 1: misplaced column "surname": expected at pos. 3, but found at pos. 2`) {
+	if err == nil ||
+		!strings.HasSuffix(
+			err.Error(),
+			`row 1: misplaced column "surname": expected at pos. 3, but found at pos. 2`,
+		) {
 		t.Error("Unexpected error:", err)
 		return
 	}
@@ -995,7 +1075,10 @@ func TestErrors(t *testing.T) {
 
 	err = people(neverCalled)
 
-	if err == nil || !strings.HasSuffix(err.Error(), `row 1: misplaced column "surname": expected at pos. 25, but found at pos. 2`) {
+	if err == nil || !strings.HasSuffix(
+		err.Error(),
+		`row 1: misplaced column "surname": expected at pos. 25, but found at pos. 2`,
+	) {
 		t.Error("Unexpected error:", err)
 		return
 	}
@@ -1131,7 +1214,7 @@ func TestJSONStruct(t *testing.T) {
 		return
 	}
 
-	for i := 0; i < len(data); i++ {
+	for i := range data {
 		if data[i].Name != peopleData[i].Name ||
 			data[i].Surname != peopleData[i].Surname ||
 			data[i].Born != peopleData[i].Born {
@@ -1161,7 +1244,9 @@ func BenchmarkCreateSmallSingleIndex(b *testing.B) {
 		}
 
 		// just to do something with the index
-		if len(index.impl.columns) != 1 || index.impl.columns[0] != "id" || len(index.impl.rows) != len(peopleData) {
+		if len(index.impl.columns) != 1 ||
+			index.impl.columns[0] != "id" ||
+			len(index.impl.rows) != len(peopleData) {
 			b.Error("Wrong index")
 			return
 		}
@@ -1195,7 +1280,9 @@ func BenchmarkCreateBiggerMultiIndex(b *testing.B) {
 }
 
 func BenchmarkSearchSmallSingleIndex(b *testing.B) {
-	index, err := Take(FromFile(tempFiles["people"]).SelectColumns("id", "name", "surname")).UniqueIndexOn("id")
+	index, err := Take(FromFile(tempFiles["people"]).
+		SelectColumns("id", "name", "surname")).
+		UniqueIndexOn("id")
 
 	if err != nil {
 		b.Error(err)
@@ -1210,7 +1297,9 @@ func BenchmarkSearchSmallSingleIndex(b *testing.B) {
 }
 
 func BenchmarkSearchBiggerMultiIndex(b *testing.B) {
-	index, err := Take(FromFile(tempFiles["orders"]).SelectColumns("cust_id", "prod_id", "qty")).IndexOn("cust_id", "prod_id")
+	index, err := Take(FromFile(tempFiles["orders"]).
+		SelectColumns("cust_id", "prod_id", "qty")).
+		IndexOn("cust_id", "prod_id")
 
 	if err != nil {
 		b.Error(err)
@@ -1234,7 +1323,9 @@ func BenchmarkJoinOnSmallSingleIndex(b *testing.B) {
 
 	var index *Index
 
-	index, err = Take(FromFile(tempFiles["people"]).SelectColumns("id", "name", "surname")).UniqueIndexOn("id")
+	index, err = Take(FromFile(tempFiles["people"]).
+		SelectColumns("id", "name", "surname")).
+		UniqueIndexOn("id")
 
 	if err != nil {
 		b.Error(err)
@@ -1261,7 +1352,9 @@ func BenchmarkJoinOnBiggerMultiIndex(b *testing.B) {
 
 	var index *Index
 
-	index, err = Take(FromFile(tempFiles["orders"]).SelectColumns("cust_id", "prod_id", "qty")).IndexOn("cust_id", "prod_id")
+	index, err = Take(FromFile(tempFiles["orders"]).
+		SelectColumns("cust_id", "prod_id", "qty")).
+		IndexOn("cust_id", "prod_id")
 
 	if err != nil {
 		b.Error(err)
@@ -1400,7 +1493,7 @@ func makeOrderCsvFile() error {
 		// body
 		now := time.Now()
 
-		for i := 0; i < numOrders; i++ {
+		for i := range numOrders {
 			ordersData[i] = orderData{
 				custID: rand.Intn(len(peopleNames) * len(peopleSurnames)),
 				prodID: rand.Intn(len(stockItems)),
@@ -1484,7 +1577,9 @@ func createTempFile(prefix string) (name string, err error) {
 func createAmountsTable() (amounts DataSource, err error) {
 	var prodIndex *Index
 
-	prodIndex, err = Take(FromFile(tempFiles["stock"]).SelectColumns("prod_id", "price")).UniqueIndexOn("prod_id")
+	prodIndex, err = Take(FromFile(tempFiles["stock"]).
+		SelectColumns("prod_id", "price")).
+		UniqueIndexOn("prod_id")
 
 	if err == nil {
 		amounts = Take(FromFile(tempFiles["orders"]).SelectColumns("cust_id", "prod_id", "qty")).
