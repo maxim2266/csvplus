@@ -238,7 +238,7 @@ func iterate(rows []Row, fn RowFunc) (err error) {
 	default:
 		// wrap error
 		err = &DataSourceError{
-			Line: uint64(i),
+			Line: uint64(i + 1),
 			Err:  err,
 		}
 	}
