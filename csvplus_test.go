@@ -115,6 +115,30 @@ func TestRow(t *testing.T) {
 	}
 }
 
+func TestTakeRowsDataSourceErrorUsesOneBasedLine(t *testing.T) {
+	stop := errors.New("stop")
+	rows := []Row{{"id": "1"}, {"id": "2"}}
+
+	for failureAt, wantLine := range []uint64{1, 2} {
+		i := 0
+		err := TakeRows(rows)(func(Row) error {
+			if i == failureAt {
+				return stop
+			}
+			i++
+			return nil
+		})
+
+		var dataErr *DataSourceError
+		if !errors.As(err, &dataErr) {
+			t.Fatalf("failure at row %d returned %T, want *DataSourceError", failureAt+1, err)
+		}
+		if dataErr.Line != wantLine {
+			t.Errorf("failure at row %d reported line %d, want %d", failureAt+1, dataErr.Line, wantLine)
+		}
+	}
+}
+
 func TestSimpleDataSource(t *testing.T) {
 	var n int
 
